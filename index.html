@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TimeRadio – Employee Timesheet</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #eeede9;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b67;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --green: #1D9E75;
+      --green-dark: #0F6E56;
+      --green-light: #E1F5EE;
+      --red: #E24B4A;
+      --red-dark: #A32D2D;
+      --red-light: #FCEBEB;
+      --blue: #378ADD;
+      --blue-light: #E6F1FB;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1c1c1a;
+        --bg-secondary: #252522;
+        --bg-tertiary: #2e2e2b;
+        --text-primary: #f0ede8;
+        --text-secondary: #9e9b95;
+        --border: rgba(255,255,255,0.1);
+        --border-md: rgba(255,255,255,0.2);
+        --green-light: #0a2e22;
+        --red-light: #2e1212;
+        --blue-light: #0d1e30;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    .shell {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--bg-primary);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+    }
+    .logo {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo i { color: #fff; font-size: 22px; }
+    .header-text h1 { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+    .header-text p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+    .header-clock {
+      margin-left: auto;
+      text-align: right;
+    }
+    #live-clock {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+    }
+    #date-display { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 5px;
+      margin-bottom: 1.25rem;
+    }
+    .tab {
+      flex: 1;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all .15s;
+    }
+    .tab.active {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border);
+    }
+    .tab i { font-size: 16px; }
+
+    /* Sections */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+    .stat-card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      text-align: center;
+    }
+    .stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+    .stat-val { font-size: 24px; font-weight: 600; color: var(--text-primary); }
+
+    /* Employee cards */
+    .emp-grid { display: grid; gap: 10px; margin-bottom: 1rem; }
+    .emp-card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color .2s, background .2s;
+    }
+    .emp-card.clocked-in {
+      border-color: var(--green);
+      background: var(--green-light);
+    }
+    .emp-card.clocked-in .status-dot { background: var(--green); }
+    .avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 600;
+      flex-shrink: 0;
+    }
+    .emp-info { flex: 1; min-width: 0; }
+    .emp-name { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+    .emp-status {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 3px;
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--border-md);
+      flex-shrink: 0;
+    }
+
+    /* PTT Button */
+    .ptt-btn {
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      transition: transform .1s, background .15s;
+    }
+    .ptt-btn:active { transform: scale(0.93); }
+    .ptt-btn.in { background: var(--green); }
+    .ptt-btn.in:hover { background: var(--green-dark); }
+    .ptt-btn.out { background: var(--red); }
+    .ptt-btn.out:hover { background: var(--red-dark); }
+    .ptt-btn i { color: #fff; font-size: 22px; }
+    .ptt-ring {
+      position: absolute; inset: -5px;
+      border-radius: 50%;
+      border: 2px solid var(--green);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .emp-card.clocked-in .ptt-ring {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.08); }
+    }
+
+    /* Add form */
+    .add-form {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .add-form input {
+      flex: 1;
+      min-width: 120px;
+      padding: 9px 12px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color .15s;
+    }
+    .add-form input:focus { border-color: var(--green); }
+    .add-form input::placeholder { color: var(--text-secondary); }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 14px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      background: transparent;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-secondary); }
+    .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn.primary:hover { background: var(--green-dark); }
+    .btn.danger { color: var(--red); border-color: var(--red); }
+    .btn.danger:hover { background: var(--red-light); }
+
+    /* Table */
+    .table-wrap {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 1rem;
+      overflow-x: auto;
+    }
+    .timesheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 480px;
+    }
+    .timesheet-table th {
+      padding: 10px 12px;
+      text-align: left;
+      color: var(--text-secondary);
+      font-weight: 500;
+      border-bottom: 0.5px solid var(--border);
+      font-size: 12px;
+      background: var(--bg-secondary);
+    }
+    .timesheet-table td {
+      padding: 10px 12px;
+      border-bottom: 0.5px solid var(--border);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    .timesheet-table tr:last-child td { border-bottom: none; }
+    .session-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-secondary);
+      border-radius: 4px;
+      padding: 3px 7px;
+      font-size: 11px;
+      margin: 2px;
+      white-space: nowrap;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .badge.active { background: var(--green-light); color: var(--green-dark); }
+    .badge.done { background: var(--bg-secondary); color: var(--text-secondary); }
+
+    /* Action row */
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Empty state */
+    .no-data {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    .no-data i { font-size: 36px; display: block; margin-bottom: .75rem; opacity: .5; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg-primary);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border-md);
+      padding: 1.5rem;
+      width: 400px;
+      max-width: 100%;
+    }
+    .modal h2 { font-size: 17px; font-weight: 600; margin-bottom: .5rem; }
+    .modal p { font-size: 13px; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.6; }
+    .modal input {
+      width: 100%;
+      margin-bottom: .75rem;
+      padding: 9px 12px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      outline: none;
+    }
+    .modal input:focus { border-color: var(--green); }
+    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      padding: 10px 18px;
+      border-radius: var(--radius-lg);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all .3s;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 500px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .add-form { flex-direction: column; }
+      .add-form input { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo"><i class="ti ti-radio"></i></div>
+    <div class="header-text">
+      <h1>TimeRadio</h1>
+      <p id="date-display"></p>
+    </div>
+    <div class="header-clock">
+      <div id="live-clock"></div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <nav class="tabs" role="tablist">
+    <button class="tab active" onclick="switchTab('clock')" role="tab" aria-selected="true">
+      <i class="ti ti-radio"></i> Clock
+    </button>
+    <button class="tab" onclick="switchTab('employees')" role="tab">
+      <i class="ti ti-users"></i> Employees
+    </button>
+    <button class="tab" onclick="switchTab('report')" role="tab">
+      <i class="ti ti-report"></i> Report
+    </button>
+  </nav>
+
+  <!-- Clock Tab -->
+  <div id="tab-clock" class="section active" role="tabpanel">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Clocked in</div>
+        <div class="stat-val" id="stat-in">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total today</div>
+        <div class="stat-val" id="stat-total">0h</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Employees</div>
+        <div class="stat-val" id="stat-emp">0</div>
+      </div>
+    </div>
+    <div id="clock-list" class="emp-grid"></div>
+    <div id="no-emp-msg" style="display:none" class="no-data">
+      <i class="ti ti-user-plus"></i>
+      Add employees in the Employees tab to get started
+    </div>
+  </div>
+
+  <!-- Employees Tab -->
+  <div id="tab-employees" class="section" role="tabpanel">
+    <div class="add-form">
+      <i class="ti ti-user-plus" style="color:var(--text-secondary);font-size:18px;flex-shrink:0"></i>
+      <input type="text" id="new-emp-name" placeholder="Full name..." maxlength="40" />
+      <input type="text" id="new-emp-role" placeholder="Role (e.g. Cashier)" maxlength="30" style="max-width:180px" />
+      <button class="btn primary" onclick="addEmployee()">
+        <i class="ti ti-plus"></i> Add
+      </button>
+    </div>
+    <div id="emp-mgmt-list" class="emp-grid"></div>
+    <div id="no-emp-mgmt" style="display:none" class="no-data">
+      <i class="ti ti-users"></i>
+      No employees added yet
+    </div>
+  </div>
+
+  <!-- Report Tab -->
+  <div id="tab-report" class="section" role="tabpanel">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total hours</div>
+        <div class="stat-val" id="rpt-hours">0h</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sessions</div>
+        <div class="stat-val" id="rpt-sessions">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Still clocked in</div>
+        <div class="stat-val" id="rpt-active">0</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="timesheet-table" aria-label="Daily timesheet">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Role</th>
+            <th>Sessions today</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="report-body"></tbody>
+      </table>
+    </div>
+    <div class="action-row">
+      <button class="btn" onclick="downloadCSV()">
+        <i class="ti ti-download"></i> Download CSV
+      </button>
+      <button class="btn" onclick="openEmailModal()">
+        <i class="ti ti-mail"></i> Email report
+      </button>
+      <button class="btn danger" onclick="clearToday()" style="margin-left:auto">
+        <i class="ti ti-trash"></i> Clear today
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Email Modal -->
+<div class="modal-overlay" id="email-modal" role="dialog" aria-modal="true" aria-label="Email report">
+  <div class="modal">
+    <h2><i class="ti ti-mail" style="vertical-align:-2px;margin-right:6px"></i>Email daily report</h2>
+    <p>Enter a recipient email and your mail app will open with the full timesheet report pre-filled and ready to send.</p>
+    <input type="email" id="email-to" placeholder="recipient@company.com" />
+    <div class="modal-btns">
+      <button class="btn" onclick="closeEmailModal()">Cancel</button>
+      <button class="btn primary" onclick="sendEmail()">
+        <i class="ti ti-send"></i> Open in mail
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ── State ── */
+  const COLORS = [
+    {bg:'#dbeafe',text:'#1e40af'}, {bg:'#dcfce7',text:'#166534'},
+    {bg:'#fce7f3',text:'#9d174d'}, {bg:'#fef3c7',text:'#92400e'},
+    {bg:'#ede9fe',text:'#5b21b6'}, {bg:'#ffedd5',text:'#9a3412'},
+    {bg:'#f0fdf4',text:'#15803d'}, {bg:'#fdf2f8',text:'#a21caf'}
+  ];
+
+  let employees = load('tr_employees', []);
+  let sessions   = load('tr_sessions',  []);
+  let active     = load('tr_active',    {});
+
+  function load(key, def) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null') ?? def; }
+    catch(e) { return def; }
+  }
+  function save() {
+    localStorage.setItem('tr_employees', JSON.stringify(employees));
+    localStorage.setItem('tr_sessions',  JSON.stringify(sessions));
+    localStorage.setItem('tr_active',    JSON.stringify(active));
+  }
+
+  /* ── Helpers ── */
+  function todayStr() { return new Date().toISOString().slice(0,10); }
+  function fmtTime(ts) { return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+  function initials(n) { return n.trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+  function colorOf(i)  { return COLORS[i % COLORS.length]; }
+  function fmtMins(m)  {
+    m = Math.floor(m);
+    const h = Math.floor(m/60), min = m%60;
+    if (h > 0) return min > 0 ? `${h}h ${min}m` : `${h}h`;
+    return `${min}m`;
+  }
+  function totalMins(id) {
+    let m = 0;
+    sessions.filter(s => s.empId===id && s.date===todayStr())
+            .forEach(s => m += (s.end - s.start) / 60000);
+    if (active[id]) m += (Date.now() - active[id].start) / 60000;
+    return m;
+  }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  /* ── Clock actions ── */
+  function clockIn(id) {
+    active[id] = { start: Date.now() };
+    save(); render(); toast('Clocked in ✓');
+  }
+  function clockOut(id) {
+    const a = active[id]; if (!a) return;
+    sessions.push({ empId:id, date:todayStr(), start:a.start, end:Date.now() });
+    delete active[id];
+    save(); render(); toast('Clocked out');
+  }
+
+  /* ── Employee actions ── */
+  function addEmployee() {
+    const n = document.getElementById('new-emp-name').value.trim();
+    if (!n) { document.getElementById('new-emp-name').focus(); return; }
+    const r = document.getElementById('new-emp-role').value.trim();
+    employees.push({ id: Date.now()+'', name:n, role:r||'Team member' });
+    document.getElementById('new-emp-name').value = '';
+    document.getElementById('new-emp-role').value = '';
+    save(); render(); toast('Employee added');
+  }
+  function removeEmployee(id) {
+    if (!confirm('Remove this employee and their session history?')) return;
+    employees = employees.filter(e => e.id !== id);
+    sessions  = sessions.filter(s  => s.empId !== id);
+    delete active[id];
+    save(); render();
+  }
+
+  /* ── Render ── */
+  function render() {
+    const today = todayStr();
+    const inCount = Object.keys(active).length;
+    let totalM = 0;
+    employees.forEach(e => totalM += totalMins(e.id));
+
+    document.getElementById('stat-in').textContent    = inCount;
+    document.getElementById('stat-total').textContent = totalM > 0 ? fmtMins(totalM) : '0h';
+    document.getElementById('stat-emp').textContent   = employees.length;
+
+    /* Clock tab */
+    const cl = document.getElementById('clock-list');
+    const noEmp = document.getElementById('no-emp-msg');
+    if (employees.length === 0) { cl.innerHTML = ''; noEmp.style.display = 'block'; }
+    else {
+      noEmp.style.display = 'none';
+      cl.innerHTML = employees.map((e, i) => {
+        const isIn  = !!active[e.id];
+        const mins  = totalMins(e.id);
+        const col   = colorOf(i);
+        const since = isIn
+          ? `Since ${fmtTime(active[e.id].start)}`
+          : (mins > 0 ? fmtMins(mins) + ' logged today' : 'Not clocked in');
+        return `
+          <div class="emp-card${isIn?' clocked-in':''}">
+            <div class="avatar" style="background:${col.bg};color:${col.text}">${initials(e.name)}</div>
+            <div class="emp-info">
+              <div class="emp-name">${esc(e.name)}</div>
+              <div class="emp-status">
+                <span class="status-dot"></span>
+                ${esc(since)}
+              </div>
+            </div>
+            <button class="ptt-btn ${isIn?'out':'in'}"
+              onclick="${isIn?'clockOut':'clockIn'}('${e.id}')"
+              aria-label="${isIn?'Clock out':'Clock in'}: ${esc(e.name)}"
+              title="${isIn?'Clock out':'Clock in'}">
+              <div class="ptt-ring" aria-hidden="true"></div>
+              <i class="ti ti-${isIn?'player-stop':'radio'}" aria-hidden="true"></i>
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    /* Employees tab */
+    const el = document.getElementById('emp-mgmt-list');
+    const noMgmt = document.getElementById('no-emp-mgmt');
+    if (employees.length === 0) { el.innerHTML = ''; noMgmt.style.display = 'block'; }
+    else {
+      noMgmt.style.display = 'none';
+      el.innerHTML = employees.map((e, i) => {
+        const col = colorOf(i);
+        const sc  = sessions.filter(s => s.empId===e.id && s.date===today).length;
+        return `
+          <div class="emp-card">
+            <div class="avatar" style="background:${col.bg};color:${col.text}">${initials(e.name)}</div>
+            <div class="emp-info">
+              <div class="emp-name">${esc(e.name)}</div>
+              <div class="emp-status">
+                <span class="status-dot"></span>
+                ${esc(e.role)} · ${sc} session${sc!==1?'s':''} today
+              </div>
+            </div>
+            <button class="btn danger" onclick="removeEmployee('${e.id}')" aria-label="Remove ${esc(e.name)}">
+              <i class="ti ti-trash" aria-hidden="true"></i> Remove
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    /* Report tab */
+    let rptHours=0, rptSess=0, rptActive=0;
+    const tbody = document.getElementById('report-body');
+    if (employees.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="no-data" style="padding:1.5rem"><i class="ti ti-report" style="font-size:28px;opacity:.4;display:block;margin-bottom:.5rem"></i>No employees yet</div></td></tr>`;
+    } else {
+      tbody.innerHTML = employees.map((e, i) => {
+        const empSess = sessions.filter(s => s.empId===e.id && s.date===today);
+        const isIn    = !!active[e.id];
+        const mins    = totalMins(e.id);
+        rptHours += mins; rptSess += empSess.length; if(isIn) rptActive++;
+        const col   = colorOf(i);
+        const chips = empSess.map(s =>
+          `<span class="session-chip"><i class="ti ti-clock" style="font-size:10px"></i>${fmtTime(s.start)}–${fmtTime(s.end)}</span>`
+        ).join('');
+        return `
+          <tr>
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:8px">
+                <span style="width:9px;height:9px;border-radius:50%;background:${col.text};flex-shrink:0"></span>
+                <strong style="font-weight:500">${esc(e.name)}</strong>
+              </span>
+            </td>
+            <td style="color:var(--text-secondary)">${esc(e.role)}</td>
+            <td>${chips || '<span style="color:var(--text-secondary);font-size:12px">No sessions</span>'}</td>
+            <td style="font-weight:600">${mins > 0 ? fmtMins(mins) : '—'}</td>
+            <td><span class="badge ${isIn?'active':'done'}">${isIn?'In':'Out'}</span></td>
+          </tr>`;
+      }).join('');
+    }
+    document.getElementById('rpt-hours').textContent   = rptHours > 0 ? fmtMins(rptHours) : '0h';
+    document.getElementById('rpt-sessions').textContent = rptSess;
+    document.getElementById('rpt-active').textContent   = rptActive;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ── CSV Download ── */
+  function downloadCSV() {
+    const today = todayStr();
+    const rows = [['Date','Employee','Role','Clock In','Clock Out','Duration (min)','Status']];
+    employees.forEach(e => {
+      const empSess = sessions.filter(s => s.empId===e.id && s.date===today);
+      if (empSess.length === 0) {
+        rows.push([today, e.name, e.role, '', '', '', active[e.id]?'Clocked In':'Not Clocked In']);
+        return;
+      }
+      empSess.forEach(s => {
+        rows.push([today, e.name, e.role, fmtTime(s.start), fmtTime(s.end), Math.round((s.end-s.start)/60000), 'Complete']);
+      });
+    });
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = `timesheet-${today}.csv`;
+    a.click();
+    toast('CSV downloaded');
+  }
+
+  /* ── Email ── */
+  function buildReportText() {
+    const today = todayStr();
+    const dateLabel = new Date().toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    let lines = [
+      `TIMERADIO — DAILY TIMESHEET REPORT`,
+      `Date: ${dateLabel}`,
+      `Generated: ${new Date().toLocaleTimeString()}`,
+      ``,
+      `EMPLOYEE SUMMARY`,
+      `${'─'.repeat(40)}`
+    ];
+    employees.forEach(e => {
+      const empSess = sessions.filter(s => s.empId===e.id && s.date===today);
+      const mins = Math.floor(totalMins(e.id));
+      const dur  = mins > 0 ? fmtMins(mins) : '0m';
+      const status = active[e.id] ? ' [STILL CLOCKED IN]' : '';
+      lines.push(`${e.name} (${e.role})${status}`);
+      lines.push(`  Total: ${dur}  |  Sessions: ${empSess.length}`);
+      empSess.forEach((s,i) => {
+        const d = Math.round((s.end-s.start)/60000);
+        lines.push(`  ${i+1}. ${fmtTime(s.start)} → ${fmtTime(s.end)}  (${d} min)`);
+      });
+      lines.push('');
+    });
+    return lines.join('\n');
+  }
+  function openEmailModal()  { document.getElementById('email-modal').classList.add('open'); }
+  function closeEmailModal() { document.getElementById('email-modal').classList.remove('open'); }
+  function sendEmail() {
+    const to   = document.getElementById('email-to').value.trim();
+    const today = todayStr();
+    const subj  = encodeURIComponent(`Timesheet Report — ${today}`);
+    const body  = encodeURIComponent(buildReportText());
+    window.location.href = `mailto:${to}?subject=${subj}&body=${body}`;
+    closeEmailModal();
+  }
+
+  /* ── Clear today ── */
+  function clearToday() {
+    if (!confirm('Clear ALL clock sessions for today? This cannot be undone.')) return;
+    sessions = sessions.filter(s => s.date !== todayStr());
+    active = {};
+    save(); render(); toast('Today cleared');
+  }
+
+  /* ── Tab switching ── */
+  function switchTab(t) {
+    const tabs = ['clock','employees','report'];
+    document.querySelectorAll('.tab').forEach((el,i) => {
+      el.classList.toggle('active', tabs[i]===t);
+      el.setAttribute('aria-selected', tabs[i]===t ? 'true' : 'false');
+    });
+    document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-'+t).classList.add('active');
+    render();
+  }
+
+  /* ── Clock display ── */
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('live-clock').textContent =
+      now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    document.getElementById('date-display').textContent =
+      now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  }
+
+  /* ── Keyboard shortcuts ── */
+  document.getElementById('new-emp-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      document.getElementById('new-emp-role').focus();
+    }
+  });
+  document.getElementById('new-emp-role').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addEmployee();
+  });
+  document.getElementById('email-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('email-modal')) closeEmailModal();
+  });
+
+  /* ── Init ── */
+  updateClock();
+  setInterval(() => { updateClock(); render(); }, 10000);
+  render();
+</script>
+</body>
+</html>
